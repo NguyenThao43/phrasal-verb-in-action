@@ -358,7 +358,25 @@ function goTop() {
 
 // ---------- Voice ----------
 
+// One recordings file per unit (GitHub's web upload takes at most 100 files); the device voice is the fallback.
+const recordings = {};
+let player;
+
+function recording(text) {
+  const n = state.unit;
+  recordings[n] = recordings[n] || fetch(`audio/u${n}.json`).then((r) => r.json());
+  return recordings[n].then((clips) => clips[text]);
+}
+
 function speak(text) {
+  recording(text).then((clip) => {
+    if (player) player.pause();
+    player = new Audio('data:audio/mpeg;base64,' + clip);
+    return player.play();
+  }).catch(() => deviceSpeak(text));
+}
+
+function deviceSpeak(text) {
   if (!window.speechSynthesis) { state.showWords = true; commit(); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
